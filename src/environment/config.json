@@ -1,5 +1,5 @@
 {
-  "CLIENT_ID": "<YOUR_CLIENT_ID>",
+  "CLIENT_ID": "cc9707d6-5419-4dff-8ec3-d204692ef2bc",
   "BASE_URL": "http://localhost:5173",
   "SMART_SCOPES": [
     "launch",

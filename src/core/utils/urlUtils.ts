@@ -58,7 +58,7 @@ function normalize(strArray: string[]) {
   const parts = str.split("?");
   str = parts.shift() + (parts.length > 0 ? "?" : "") + parts.join("&");
 
-  str = str.replace(/(.*?:\/\/)?([^?#]*)(.*)/g, (match, protocol, path, rest) => {
+  str = str.replace(/(.*?:\/\/)?([^?#]*)(.*)/g, (_match, protocol, path, rest) => {
     
     protocol = protocol || '';
     

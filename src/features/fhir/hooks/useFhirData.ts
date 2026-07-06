@@ -7,7 +7,7 @@ export class FhirError extends Error {
   }
 }
 import type { TokenData } from "../../auth/contexts/TokenContext";
-import type { Bundle, Encounter, Patient } from "fhir/r4";
+import type { Bundle, DiagnosticReport, Encounter, Patient } from "fhir/r4";
 import { useFhirQueryWithRefresh } from "./useFhirDataWithRefresh";
 
 /**
@@ -209,6 +209,213 @@ async function fetchR4VitalSignsData(
   });
 }
 
+async function fetchR4DiagnosticReportsByCategory(
+  iss: string,
+  accessToken: string,
+  patientId: string,
+  categoryCode: string
+): Promise<Bundle> {
+  return fetchFhirResource<Bundle>(iss, accessToken, {
+    resourceType: "DiagnosticReport",
+    params: {
+      patient: patientId,
+      category: categoryCode,
+      _count: "100",
+      _sort: "-date",
+    },
+  });
+}
+
+async function fetchR4DiagnosticReportsData(
+  iss: string,
+  accessToken: string,
+  patientId: string
+): Promise<Bundle> {
+  return fetchFhirResource<Bundle>(iss, accessToken, {
+    resourceType: "DiagnosticReport",
+    params: {
+      patient: patientId,
+      _count: "100",
+      _sort: "-date",
+    },
+  });
+}
+
+function extractDiagnosticReports(bundle: Bundle | null): DiagnosticReport[] {
+  if (!bundle?.entry?.length) {
+    return [];
+  }
+
+  return bundle.entry
+    .map((entry) => entry.resource)
+    .filter(
+      (resource): resource is DiagnosticReport =>
+        resource?.resourceType === "DiagnosticReport"
+    );
+}
+
+function getDiagnosticReportCategoryTokens(report: DiagnosticReport): string[] {
+  const categoryTerms =
+    report.category
+      ?.flatMap((category) => {
+        const codedTerms =
+          category.coding
+            ?.flatMap((coding) => [coding.code, coding.display])
+            .filter((value): value is string => Boolean(value)) || [];
+
+        return [...codedTerms, category.text].filter(
+          (value): value is string => Boolean(value)
+        );
+      })
+      .map((term) => term.toLowerCase()) || [];
+
+  const codeTextTerms =
+    [report.code?.text, report.code?.coding?.[0]?.display]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => value.toLowerCase());
+
+  return [...categoryTerms, ...codeTextTerms];
+}
+
+function filterPathologyReports(reports: DiagnosticReport[]): DiagnosticReport[] {
+  const pathologyMarkers = ["pat", "path", "pathology"];
+
+  return reports.filter((report) => {
+    const categoryTokens = getDiagnosticReportCategoryTokens(report);
+    return categoryTokens.some((token) =>
+      pathologyMarkers.some((marker) => token.includes(marker))
+    );
+  });
+}
+
+function filterRadiologyReports(reports: DiagnosticReport[]): DiagnosticReport[] {
+  const radiologyMarkers = ["rad", "radiology", "imaging", "img"];
+
+  return reports.filter((report) => {
+    const categoryTokens = getDiagnosticReportCategoryTokens(report);
+    return categoryTokens.some((token) =>
+      radiologyMarkers.some((marker) => token.includes(marker))
+    );
+  });
+}
+
+function dedupeReportsById(reports: DiagnosticReport[]): DiagnosticReport[] {
+  const reportMap = new Map<string, DiagnosticReport>();
+
+  reports.forEach((report) => {
+    const key = report.id || JSON.stringify(report);
+    if (!reportMap.has(key)) {
+      reportMap.set(key, report);
+    }
+  });
+
+  return Array.from(reportMap.values());
+}
+
+function diagnosticReportsToBundle(reports: DiagnosticReport[]): Bundle {
+  return {
+    resourceType: "Bundle",
+    type: "searchset",
+    total: reports.length,
+    entry: reports.map((report) => ({ resource: report })),
+  } as Bundle;
+}
+
+async function tryFetchDiagnosticReportsByCategory(
+  iss: string,
+  accessToken: string,
+  patientId: string,
+  categoryCode: string
+): Promise<Bundle | null> {
+  try {
+    return await fetchR4DiagnosticReportsByCategory(
+      iss,
+      accessToken,
+      patientId,
+      categoryCode
+    );
+  } catch (error) {
+    // Some servers reject/ignore specific category filters. We allow a broad
+    // fallback fetch for those filter-specific failures.
+    if (
+      error instanceof FhirError &&
+      (error.statusCode === 400 || error.statusCode === 422)
+    ) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+async function fetchR4PathologyReportsDataResilient(
+  iss: string,
+  accessToken: string,
+  patientId: string
+): Promise<Bundle> {
+  const [patBundle, pathBundle] = await Promise.all([
+    tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "PAT"),
+    tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "PATH"),
+  ]);
+
+  const categoryMatchedReports = dedupeReportsById(
+    filterPathologyReports([
+      ...extractDiagnosticReports(patBundle),
+      ...extractDiagnosticReports(pathBundle),
+    ])
+  );
+
+  if (categoryMatchedReports.length > 0) {
+    return diagnosticReportsToBundle(categoryMatchedReports);
+  }
+
+  const broadDiagnosticBundle = await fetchR4DiagnosticReportsData(
+    iss,
+    accessToken,
+    patientId
+  );
+
+  const fallbackPathologyReports = dedupeReportsById(
+    filterPathologyReports(extractDiagnosticReports(broadDiagnosticBundle))
+  );
+
+  return diagnosticReportsToBundle(fallbackPathologyReports);
+}
+
+async function fetchR4RadiologyReportsDataResilient(
+  iss: string,
+  accessToken: string,
+  patientId: string
+): Promise<Bundle> {
+  const [radBundle, imgBundle] = await Promise.all([
+    tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "RAD"),
+    tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "IMG"),
+  ]);
+
+  const categoryMatchedReports = dedupeReportsById(
+    filterRadiologyReports([
+      ...extractDiagnosticReports(radBundle),
+      ...extractDiagnosticReports(imgBundle),
+    ])
+  );
+
+  if (categoryMatchedReports.length > 0) {
+    return diagnosticReportsToBundle(categoryMatchedReports);
+  }
+
+  const broadDiagnosticBundle = await fetchR4DiagnosticReportsData(
+    iss,
+    accessToken,
+    patientId
+  );
+
+  const fallbackRadiologyReports = dedupeReportsById(
+    filterRadiologyReports(extractDiagnosticReports(broadDiagnosticBundle))
+  );
+
+  return diagnosticReportsToBundle(fallbackRadiologyReports);
+}
+
 export function useR4PatientData(
   iss: string | null,
   accessToken: string,
@@ -352,6 +559,52 @@ export function useR4VitalSignsData(
   return useFhirQueryWithRefresh<Bundle>({
     queryKey: ["r4VitalSignsData", iss, accessToken, patientId],
     queryFn: () => fetchR4VitalSignsData(iss!, accessToken, patientId!),
+    enabled: !!iss && !!accessToken && !!patientId,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+export function useR4RadiologyReportsData(
+  iss: string | null,
+  accessToken: string,
+  patientId: string | undefined
+) {
+  return useFhirQueryWithRefresh<Bundle>({
+    queryKey: ["r4RadiologyReportsData", iss, accessToken, patientId],
+    queryFn: () => {
+      if (!iss || !accessToken || !patientId) {
+        return Promise.reject(
+          new Error(
+            "Missing required parameters for fetching radiology report data."
+          )
+        );
+      }
+      return fetchR4RadiologyReportsDataResilient(iss, accessToken, patientId);
+    },
+    enabled: !!iss && !!accessToken && !!patientId,
+    staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+}
+
+export function useR4PathologyReportsData(
+  iss: string | null,
+  accessToken: string,
+  patientId: string | undefined
+) {
+  return useFhirQueryWithRefresh<Bundle>({
+    queryKey: ["r4PathologyReportsData", iss, accessToken, patientId],
+    queryFn: () => {
+      if (!iss || !accessToken || !patientId) {
+        return Promise.reject(
+          new Error(
+            "Missing required parameters for fetching pathology report data."
+          )
+        );
+      }
+      return fetchR4PathologyReportsDataResilient(iss, accessToken, patientId);
+    },
     enabled: !!iss && !!accessToken && !!patientId,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,

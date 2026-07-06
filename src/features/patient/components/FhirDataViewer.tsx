@@ -11,27 +11,12 @@ interface FhirDataViewerProps {
   encounterData: Encounter | undefined;
   isLoadingEncounter: boolean;
   encounterError: Error | null;
-  observationsData: Bundle | undefined;
-  isLoadingObservations: boolean;
-  observationsError: Error | null;
-  medicationData: Bundle | undefined;
-  isLoadingMedications: boolean;
-  medicationError: Error | null;
-  conditionData: Bundle | undefined;
-  isLoadingConditions: boolean;
-  conditionError: Error | null;
-  allergyData: Bundle | undefined;
-  isLoadingAllergies: boolean;
-  allergyError: Error | null;
-  immunizationData: Bundle | undefined;
-  isLoadingImmunizations: boolean;
-  immunizationError: Error | null;
-  deviceData: Bundle | undefined;
-  isLoadingDevices: boolean;
-  deviceError: Error | null;
-  vitalSignsData: Bundle | undefined;
-  isLoadingVitalSigns: boolean;
-  vitalSignsError: Error | null;
+  radiologyReportsData: Bundle | undefined;
+  isLoadingRadiologyReports: boolean;
+  radiologyReportsError: Error | null;
+  pathologyReportsData: Bundle | undefined;
+  isLoadingPathologyReports: boolean;
+  pathologyReportsError: Error | null;
   expiryInfo: { message: string; expired: boolean } | null;
   onRefreshToken: () => void;
   isRefreshing: boolean;
@@ -106,27 +91,12 @@ export function FhirDataViewer({
   encounterData,
   isLoadingEncounter,
   encounterError,
-  observationsData,
-  isLoadingObservations,
-  observationsError,
-  medicationData,
-  isLoadingMedications,
-  medicationError,
-  conditionData,
-  isLoadingConditions,
-  conditionError,
-  allergyData,
-  isLoadingAllergies,
-  allergyError,
-  immunizationData,
-  isLoadingImmunizations,
-  immunizationError,
-  deviceData,
-  isLoadingDevices,
-  deviceError,
-  vitalSignsData,
-  isLoadingVitalSigns,
-  vitalSignsError,
+  radiologyReportsData,
+  isLoadingRadiologyReports,
+  radiologyReportsError,
+  pathologyReportsData,
+  isLoadingPathologyReports,
+  pathologyReportsError,
   expiryInfo,
   onRefreshToken,
   isRefreshing,
@@ -214,66 +184,25 @@ export function FhirDataViewer({
         />
 
         <CollapsibleSection
-          title={`Laboratory Results ${
-            observationsData?.total ? `- ${observationsData.total} results` : ""
-          }`}
-          data={observationsData}
-          isLoading={isLoadingObservations}
-          error={observationsError}
-        />
-
-        <CollapsibleSection
-          title={`Medications ${
-            medicationData?.total ? `- ${medicationData.total} medications` : ""
-          }`}
-          data={medicationData}
-          isLoading={isLoadingMedications}
-          error={medicationError}
-        />
-
-        <CollapsibleSection
-          title={`Conditions ${
-            conditionData?.total ? `- ${conditionData.total} conditions` : ""
-          }`}
-          data={conditionData}
-          isLoading={isLoadingConditions}
-          error={conditionError}
-        />
-
-        <CollapsibleSection
-          title={`Allergies & Intolerances ${
-            allergyData?.total ? `- ${allergyData.total} entries` : ""
-          }`}
-          data={allergyData}
-          isLoading={isLoadingAllergies}
-          error={allergyError}
-        />
-
-        <CollapsibleSection
-          title={"Immunizations"}
-          data={immunizationData}
-          isLoading={isLoadingImmunizations}
-          error={immunizationError}
-        />
-
-        <CollapsibleSection
-          title={`Medical Devices ${
-            deviceData?.total ? `- ${deviceData.total} devices` : ""
-          }`}
-          data={deviceData}
-          isLoading={isLoadingDevices}
-          error={deviceError}
-        />
-
-        <CollapsibleSection
-          title={`Vital Signs ${
-            vitalSignsData?.total
-              ? `- ${vitalSignsData.total} measurements`
+          title={`Radiology Reports ${
+            radiologyReportsData?.total
+              ? `- ${radiologyReportsData.total} reports`
               : ""
           }`}
-          data={vitalSignsData}
-          isLoading={isLoadingVitalSigns}
-          error={vitalSignsError}
+          data={radiologyReportsData}
+          isLoading={isLoadingRadiologyReports}
+          error={radiologyReportsError}
+        />
+
+        <CollapsibleSection
+          title={`Pathology Reports ${
+            pathologyReportsData?.total
+              ? `- ${pathologyReportsData.total} reports`
+              : ""
+          }`}
+          data={pathologyReportsData}
+          isLoading={isLoadingPathologyReports}
+          error={pathologyReportsError}
         />
       </div>
     </div>
