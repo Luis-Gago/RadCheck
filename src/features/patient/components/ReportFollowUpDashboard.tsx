@@ -124,11 +124,25 @@ export function ReportFollowUpDashboard({
   isLoadingPatients,
   patientsError,
 }: ReportFollowUpDashboardProps) {
+  const previewLimit = 3;
   const [matchMode, setMatchMode] = useState<ReportMatchMode>("comprehensive");
+  const [showHighConfidenceOnly, setShowHighConfidenceOnly] = useState(true);
   const [showUnmatchedOnly, setShowUnmatchedOnly] = useState(false);
+  const [showAllRadiologyPreview, setShowAllRadiologyPreview] = useState(false);
+  const [showAllPathologyPreview, setShowAllPathologyPreview] = useState(false);
   const [sortMode, setSortMode] = useState<"confidence" | "newest">(
     "confidence"
   );
+
+  const handleToggleHighConfidenceOnly = () => {
+    setShowHighConfidenceOnly((previous) => {
+      const next = !previous;
+      if (next) {
+        setShowUnmatchedOnly(false);
+      }
+      return next;
+    });
+  };
 
   const linkedPairs = useMemo(
     () =>
@@ -139,11 +153,41 @@ export function ReportFollowUpDashboard({
   );
 
   const visiblePairs = useMemo(
+    () => {
+      let filteredPairs = linkedPairs;
+
+      if (showHighConfidenceOnly) {
+        filteredPairs = filteredPairs.filter((pair) => pair.confidence === "high");
+      }
+
+      if (showUnmatchedOnly) {
+        filteredPairs = filteredPairs.filter((pair) => !pair.pathologyReport);
+      }
+
+      return filteredPairs;
+    },
+    [linkedPairs, showHighConfidenceOnly, showUnmatchedOnly]
+  );
+
+  const pathologyPreviewPairs = useMemo(
+    () => linkedPairs.filter((pair) => pair.pathologyReport),
+    [linkedPairs]
+  );
+
+  const visibleRadiologyPreviewPairs = useMemo(
     () =>
-      showUnmatchedOnly
-        ? linkedPairs.filter((pair) => !pair.pathologyReport)
-        : linkedPairs,
-    [linkedPairs, showUnmatchedOnly]
+      showAllRadiologyPreview
+        ? linkedPairs
+        : linkedPairs.slice(0, previewLimit),
+    [linkedPairs, showAllRadiologyPreview, previewLimit]
+  );
+
+  const visiblePathologyPreviewPairs = useMemo(
+    () =>
+      showAllPathologyPreview
+        ? pathologyPreviewPairs
+        : pathologyPreviewPairs.slice(0, previewLimit),
+    [pathologyPreviewPairs, showAllPathologyPreview, previewLimit]
   );
 
   const patientById = useMemo(() => {
@@ -236,7 +280,7 @@ export function ReportFollowUpDashboard({
         >
           {radiologyReportsData?.entry && radiologyReportsData.entry.length > 0 && (
             <div className="space-y-2">
-              {linkedPairs.slice(0, 3).map((pair) => (
+              {visibleRadiologyPreviewPairs.map((pair) => (
                 <div key={pair.radiologyReport.id} className="text-sm">
                   <p className="font-medium text-gray-900">
                     {pair.radiologyReport.title}
@@ -246,8 +290,16 @@ export function ReportFollowUpDashboard({
                   </p>
                 </div>
               ))}
-              {linkedPairs.length > 3 && (
-                <p className="text-xs text-gray-500">+{linkedPairs.length - 3} more</p>
+              {linkedPairs.length > previewLimit && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllRadiologyPreview((previous) => !previous)}
+                  className="text-xs font-medium text-indigo-700 hover:text-indigo-900"
+                >
+                  {showAllRadiologyPreview
+                    ? "Show less"
+                    : `+${linkedPairs.length - previewLimit} more`}
+                </button>
               )}
             </div>
           )}
@@ -262,19 +314,27 @@ export function ReportFollowUpDashboard({
         >
           {pathologyReportsData?.entry && pathologyReportsData.entry.length > 0 && (
             <div className="space-y-2">
-              {linkedPairs
-                .filter((pair) => pair.pathologyReport)
-                .slice(0, 3)
-                .map((pair) => (
-                  <div key={pair.pathologyReport?.id} className="text-sm">
-                    <p className="font-medium text-gray-900">
-                      {pair.pathologyReport?.title}
-                    </p>
-                    <p className="text-gray-600">
-                      {pair.pathologyReport?.issuedAtDisplay}
-                    </p>
-                  </div>
-                ))}
+              {visiblePathologyPreviewPairs.map((pair) => (
+                <div key={pair.pathologyReport?.id} className="text-sm">
+                  <p className="font-medium text-gray-900">
+                    {pair.pathologyReport?.title}
+                  </p>
+                  <p className="text-gray-600">
+                    {pair.pathologyReport?.issuedAtDisplay}
+                  </p>
+                </div>
+              ))}
+              {pathologyPreviewPairs.length > previewLimit && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPathologyPreview((previous) => !previous)}
+                  className="text-xs font-medium text-indigo-700 hover:text-indigo-900"
+                >
+                  {showAllPathologyPreview
+                    ? "Show less"
+                    : `+${pathologyPreviewPairs.length - previewLimit} more`}
+                </button>
+              )}
             </div>
           )}
         </DataCard>
@@ -320,9 +380,26 @@ export function ReportFollowUpDashboard({
 
             <button
               type="button"
-              onClick={() => setShowUnmatchedOnly((previous) => !previous)}
+              onClick={handleToggleHighConfidenceOnly}
               className={`inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium transition ${
-                showUnmatchedOnly
+                showHighConfidenceOnly
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                  : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              {showHighConfidenceOnly
+                ? "Showing high confidence only"
+                : "Show high confidence only"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowUnmatchedOnly((previous) => !previous)}
+              disabled={showHighConfidenceOnly}
+              className={`inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium transition ${
+                showHighConfidenceOnly
+                  ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
+                  : showUnmatchedOnly
                   ? "border-amber-300 bg-amber-50 text-amber-800"
                   : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
               }`}
@@ -387,7 +464,7 @@ export function ReportFollowUpDashboard({
               <div className="text-gray-500">
                 {linkedPairs.length === 0
                   ? "No radiology reports available for this patient."
-                  : "No unmatched radiology reports found for the current filter."}
+                  : "No report pairs found for the current filter."}
               </div>
             )}
 
