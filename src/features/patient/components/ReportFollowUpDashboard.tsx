@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import type { Bundle, Patient } from "fhir/r4";
+import { useMemo, useState, type MouseEvent } from "react";
+import type { Bundle, DiagnosticReport, Patient } from "fhir/r4";
 import { FileScan, Microscope, Link2 } from "lucide-react";
 import { DataCard } from "./DataCard";
 import {
@@ -11,12 +11,35 @@ interface ReportFollowUpDashboardProps {
   radiologyReportsData: Bundle | undefined;
   pathologyReportsData: Bundle | undefined;
   patientsData: Bundle | undefined;
+  fhirBaseUrl?: string | null;
+  accessToken?: string;
   isLoadingRadiology: boolean;
   radiologyError: Error | null;
   isLoadingPathology: boolean;
   pathologyError: Error | null;
   isLoadingPatients: boolean;
   patientsError: Error | null;
+}
+
+interface ReportLink {
+  label: string;
+  url: string;
+}
+
+interface ResourceInspectorSummaryItem {
+  label: string;
+  value: string;
+}
+
+interface ResourceInspectorState {
+  left: number;
+  top: number;
+  title: string;
+  url: string;
+  isLoading: boolean;
+  errorMessage: string | null;
+  summary: ResourceInspectorSummaryItem[];
+  formattedJson: string;
 }
 
 function toCount(bundle: Bundle | undefined): number | undefined {
@@ -113,10 +136,181 @@ function confidenceRank(confidence: "high" | "medium" | "low"): number {
   return 1;
 }
 
+function toAbsoluteUrl(baseUrl: string, maybeRelativeUrl: string): string | null {
+  try {
+    return new URL(
+      maybeRelativeUrl,
+      baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`
+    ).toString();
+  } catch {
+    return null;
+  }
+}
+
+function buildResourceUrl(
+  fhirBaseUrl: string | null | undefined,
+  resourceType: string,
+  id: string | undefined
+): string | null {
+  if (!fhirBaseUrl || !id) {
+    return null;
+  }
+
+  return toAbsoluteUrl(fhirBaseUrl, `${resourceType}/${id}`);
+}
+
+function getPresentedFormLinks(
+  report: DiagnosticReport,
+  fhirBaseUrl: string | null | undefined
+): ReportLink[] {
+  return (
+    report.presentedForm
+      ?.map((form, index) => {
+        if (!form.url) {
+          return null;
+        }
+
+        const url = fhirBaseUrl
+          ? toAbsoluteUrl(fhirBaseUrl, form.url)
+          : toAbsoluteUrl(window.location.origin, form.url);
+        if (!url) {
+          return null;
+        }
+
+        return {
+          label: form.title || form.contentType || `Presented form ${index + 1}`,
+          url,
+        };
+      })
+      .filter((link): link is ReportLink => Boolean(link)) || []
+  );
+}
+
+function getImagingStudyLinks(
+  report: DiagnosticReport,
+  fhirBaseUrl: string | null | undefined
+): ReportLink[] {
+  if (!fhirBaseUrl || !report.imagingStudy?.length) {
+    return [];
+  }
+
+  return report.imagingStudy
+    .map((reference, index) => {
+      if (!reference.reference) {
+        return null;
+      }
+
+      const url = toAbsoluteUrl(fhirBaseUrl, reference.reference);
+      if (!url) {
+        return null;
+      }
+
+      return {
+        label: reference.display || `ImagingStudy ${index + 1}`,
+        url,
+      };
+    })
+    .filter((link): link is ReportLink => Boolean(link));
+}
+
+function getNestedValue(root: unknown, path: string[]): unknown {
+  let current: unknown = root;
+
+  for (const segment of path) {
+    if (!current || typeof current !== "object") {
+      return undefined;
+    }
+
+    current = (current as Record<string, unknown>)[segment];
+  }
+
+  return current;
+}
+
+function toReadableValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "Not available";
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return "Not available";
+    }
+
+    const scalarValues = value.filter(
+      (item) => typeof item === "string" || typeof item === "number"
+    );
+    if (scalarValues.length > 0) {
+      return scalarValues.map((item) => String(item)).join(", ");
+    }
+
+    return `${value.length} item${value.length === 1 ? "" : "s"}`;
+  }
+
+  if (typeof value === "object") {
+    return "Available";
+  }
+
+  return String(value);
+}
+
+function buildInspectorSummary(resource: Record<string, unknown>): ResourceInspectorSummaryItem[] {
+  const candidates: Array<{ label: string; path: string[] }> = [
+    { label: "Resource Type", path: ["resourceType"] },
+    { label: "ID", path: ["id"] },
+    { label: "Status", path: ["status"] },
+    { label: "Code", path: ["code", "text"] },
+    { label: "Issued", path: ["issued"] },
+    { label: "Effective Date", path: ["effectiveDateTime"] },
+    { label: "Subject", path: ["subject", "reference"] },
+    { label: "Encounter", path: ["encounter", "reference"] },
+    { label: "Conclusion", path: ["conclusion"] },
+  ];
+
+  const summary = candidates
+    .map((candidate) => ({
+      label: candidate.label,
+      value: toReadableValue(getNestedValue(resource, candidate.path)),
+    }))
+    .filter((item) => item.value !== "Not available");
+
+  const presentedForm = getNestedValue(resource, ["presentedForm"]);
+  if (Array.isArray(presentedForm) && presentedForm.length > 0) {
+    summary.push({
+      label: "Presented Forms",
+      value: `${presentedForm.length} item${presentedForm.length === 1 ? "" : "s"}`,
+    });
+  }
+
+  return summary.slice(0, 10);
+}
+
+function getInspectorPosition(event: MouseEvent<HTMLElement>): { left: number; top: number } {
+  const popupWidth = 560;
+  const popupHeight = 440;
+  const offset = 12;
+  const padding = 12;
+
+  let left = event.clientX + offset;
+  let top = event.clientY + offset;
+
+  if (left + popupWidth > window.innerWidth - padding) {
+    left = Math.max(padding, event.clientX - popupWidth - offset);
+  }
+
+  if (top + popupHeight > window.innerHeight - padding) {
+    top = Math.max(padding, event.clientY - popupHeight - offset);
+  }
+
+  return { left, top };
+}
+
 export function ReportFollowUpDashboard({
   radiologyReportsData,
   pathologyReportsData,
   patientsData,
+  fhirBaseUrl,
+  accessToken,
   isLoadingRadiology,
   radiologyError,
   isLoadingPathology,
@@ -133,6 +327,117 @@ export function ReportFollowUpDashboard({
   const [sortMode, setSortMode] = useState<"confidence" | "newest">(
     "confidence"
   );
+  const [expandedPairId, setExpandedPairId] = useState<string | null>(null);
+  const [resourceInspector, setResourceInspector] =
+    useState<ResourceInspectorState | null>(null);
+  const [showRawInspectorJson, setShowRawInspectorJson] = useState(false);
+
+  const openLinkInNewTab = (url: string) => {
+    const opened = window.open(url, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      throw new Error("Popup was blocked by the browser.");
+    }
+  };
+
+  const openResourceWithAuth = async (
+    event: MouseEvent<HTMLElement>,
+    url: string,
+    options?: { preferJson?: boolean; title?: string }
+  ) => {
+    event.preventDefault();
+
+    const { left, top } = getInspectorPosition(event);
+    setResourceInspector({
+      left,
+      top,
+      title: options?.title || "FHIR Resource",
+      url,
+      isLoading: true,
+      errorMessage: null,
+      summary: [],
+      formattedJson: "",
+    });
+    setShowRawInspectorJson(false);
+
+    try {
+      if (!accessToken) {
+        throw new Error("No SMART access token is available in the session.");
+      }
+
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: options?.preferJson
+            ? "application/fhir+json, application/json"
+            : "*/*",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`${response.status} ${response.statusText}`.trim());
+      }
+
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+      const shouldRenderAsJson =
+        Boolean(options?.preferJson) ||
+        contentType.includes("json") ||
+        contentType.includes("fhir+json");
+
+      if (!shouldRenderAsJson) {
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        openLinkInNewTab(objectUrl);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        setResourceInspector((previous) =>
+          previous
+            ? {
+                ...previous,
+                isLoading: false,
+                errorMessage: "This content is not JSON. It was opened in a new tab.",
+                summary: [],
+                formattedJson: "",
+              }
+            : previous
+        );
+        return;
+      }
+
+      const text = await response.text();
+      let parsed: Record<string, unknown> | null = null;
+      let formattedJson = text;
+
+      try {
+        parsed = JSON.parse(text) as Record<string, unknown>;
+        formattedJson = JSON.stringify(parsed, null, 2);
+      } catch {
+        parsed = null;
+      }
+
+      setResourceInspector((previous) =>
+        previous
+          ? {
+              ...previous,
+              isLoading: false,
+              errorMessage: parsed ? null : "Response is not valid JSON.",
+              summary: parsed ? buildInspectorSummary(parsed) : [],
+              formattedJson,
+            }
+          : previous
+      );
+    } catch (error) {
+      setResourceInspector((previous) =>
+        previous
+          ? {
+              ...previous,
+              isLoading: false,
+              errorMessage: `Unable to open this resource with SMART auth: ${(error as Error).message}`,
+              summary: [],
+              formattedJson: "",
+            }
+          : previous
+      );
+    }
+  };
 
   const handleToggleHighConfidenceOnly = () => {
     setShowHighConfidenceOnly((previous) => {
@@ -499,64 +804,268 @@ export function ReportFollowUpDashboard({
                             key={pair.radiologyReport.id}
                             className="rounded-md border border-gray-200 p-4"
                           >
-                            <div className="grid gap-4 md:grid-cols-2">
-                              <div>
-                                <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                  Radiology
-                                </p>
-                                <p className="mt-1 text-sm font-semibold text-gray-900">
-                                  {pair.radiologyReport.title}
-                                </p>
-                                <p className="text-sm text-gray-600">
-                                  {pair.radiologyReport.issuedAtDisplay}
-                                </p>
-                                <p className="mt-2 text-sm text-gray-700 line-clamp-3">
-                                  {pair.radiologyReport.conclusion}
-                                </p>
-                              </div>
+                            {(() => {
+                              const isExpanded = expandedPairId === pair.radiologyReport.id;
+                              const radiologyResourceUrl = buildResourceUrl(
+                                fhirBaseUrl,
+                                "DiagnosticReport",
+                                pair.radiologyReport.id
+                              );
+                              const pathologyResourceUrl = buildResourceUrl(
+                                fhirBaseUrl,
+                                "DiagnosticReport",
+                                pair.pathologyReport?.id
+                              );
+                              const radiologyPresentedFormLinks = getPresentedFormLinks(
+                                pair.radiologyReport.resource,
+                                fhirBaseUrl
+                              );
+                              const pathologyPresentedFormLinks = pair.pathologyReport
+                                ? getPresentedFormLinks(
+                                    pair.pathologyReport.resource,
+                                    fhirBaseUrl
+                                  )
+                                : [];
+                              const imagingStudyLinks = getImagingStudyLinks(
+                                pair.radiologyReport.resource,
+                                fhirBaseUrl
+                              );
 
-                              <div>
-                                <div className="flex items-center justify-between gap-2">
-                                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                    Pathology Follow-up
-                                  </p>
-                                  <span
-                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getConfidenceClasses(
-                                      pair.confidence
-                                    )}`}
-                                  >
-                                    {pair.confidence} confidence
-                                  </span>
-                                </div>
+                              return (
+                                <>
+                                  <div className="mb-3 flex items-center justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExpandedPairId((previous) =>
+                                          previous === pair.radiologyReport.id
+                                            ? null
+                                            : pair.radiologyReport.id
+                                        )
+                                      }
+                                      className="text-xs font-medium text-indigo-700 hover:text-indigo-900"
+                                    >
+                                      {isExpanded
+                                        ? "Hide expanded details"
+                                        : "Expand details"}
+                                    </button>
+                                  </div>
 
-                                {pair.pathologyReport ? (
-                                  <>
-                                    <p className="mt-1 text-sm font-semibold text-gray-900">
-                                      {pair.pathologyReport.title}
-                                    </p>
-                                    <p className="text-sm text-gray-600">
-                                      {pair.pathologyReport.issuedAtDisplay}
-                                      {pair.daysToFollowUp !== null && (
-                                        <span className="ml-2 text-xs text-gray-500">
-                                          ({pair.daysToFollowUp} days later)
+                                  <div className="grid gap-4 md:grid-cols-2">
+                                    <div>
+                                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                        Radiology
+                                      </p>
+                                      <p className="mt-1 text-sm font-semibold text-gray-900">
+                                        {radiologyResourceUrl ? (
+                                          <button
+                                            type="button"
+                                            onClick={(event) =>
+                                              void openResourceWithAuth(event, radiologyResourceUrl, {
+                                                title: "Radiology DiagnosticReport",
+                                                preferJson: true,
+                                              })
+                                            }
+                                            className="cursor-pointer text-indigo-700 underline hover:text-indigo-900"
+                                          >
+                                            {pair.radiologyReport.title}
+                                          </button>
+                                        ) : (
+                                          pair.radiologyReport.title
+                                        )}
+                                      </p>
+                                      <p className="text-sm text-gray-600">
+                                        {pair.radiologyReport.issuedAtDisplay}
+                                      </p>
+                                      <p className="mt-2 text-sm text-gray-700 line-clamp-3">
+                                        {pair.radiologyReport.conclusion}
+                                      </p>
+                                    </div>
+
+                                    <div>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                                          Pathology Follow-up
+                                        </p>
+                                        <span
+                                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getConfidenceClasses(
+                                            pair.confidence
+                                          )}`}
+                                        >
+                                          {pair.confidence} confidence
                                         </span>
-                                      )}
-                                    </p>
-                                    <p className="mt-2 text-sm text-gray-700 line-clamp-3">
-                                      {pair.pathologyReport.conclusion}
-                                    </p>
-                                  </>
-                                ) : (
-                                  <p className="mt-1 text-sm text-gray-500">
-                                    No subsequent pathology report confidently linked yet.
-                                  </p>
-                                )}
-                              </div>
-                            </div>
+                                      </div>
 
-                            <p className="mt-3 text-xs text-gray-500">
-                              Match rationale: {pair.rationale.join("; ")}
-                            </p>
+                                      {pair.pathologyReport ? (
+                                        <>
+                                          <p className="mt-1 text-sm font-semibold text-gray-900">
+                                            {pathologyResourceUrl ? (
+                                              <button
+                                                type="button"
+                                                onClick={(event) =>
+                                                  void openResourceWithAuth(event, pathologyResourceUrl, {
+                                                    title: "Pathology DiagnosticReport",
+                                                    preferJson: true,
+                                                  })
+                                                }
+                                                className="cursor-pointer text-indigo-700 underline hover:text-indigo-900"
+                                              >
+                                                {pair.pathologyReport.title}
+                                              </button>
+                                            ) : (
+                                              pair.pathologyReport.title
+                                            )}
+                                          </p>
+                                          <p className="text-sm text-gray-600">
+                                            {pair.pathologyReport.issuedAtDisplay}
+                                            {pair.daysToFollowUp !== null && (
+                                              <span className="ml-2 text-xs text-gray-500">
+                                                ({pair.daysToFollowUp} days later)
+                                              </span>
+                                            )}
+                                          </p>
+                                          <p className="mt-2 text-sm text-gray-700 line-clamp-3">
+                                            {pair.pathologyReport.conclusion}
+                                          </p>
+                                        </>
+                                      ) : (
+                                        <p className="mt-1 text-sm text-gray-500">
+                                          No subsequent pathology report confidently linked yet.
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {isExpanded && (
+                                    <div className="mt-4 rounded-md border border-gray-200 bg-gray-50 p-4">
+                                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">
+                                        Expanded Study Review
+                                      </p>
+
+                                      <div className="mt-3 grid gap-4 md:grid-cols-2">
+                                        <div>
+                                          <p className="text-xs font-semibold text-gray-600">Radiology Details</p>
+                                          <p className="mt-1 text-xs text-gray-700">
+                                            Status: {pair.radiologyReport.status}
+                                          </p>
+                                          <p className="mt-2 text-sm text-gray-700">
+                                            {pair.radiologyReport.conclusion}
+                                          </p>
+                                          {radiologyResourceUrl && (
+                                            <button
+                                              type="button"
+                                              onClick={(event) =>
+                                                void openResourceWithAuth(event, radiologyResourceUrl, {
+                                                  title: "Radiology DiagnosticReport",
+                                                  preferJson: true,
+                                                })
+                                              }
+                                              className="mt-2 inline-block cursor-pointer text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                                            >
+                                              Open full FHIR DiagnosticReport resource
+                                            </button>
+                                          )}
+
+                                          {imagingStudyLinks.length > 0 && (
+                                            <div className="mt-2 space-y-1">
+                                              {imagingStudyLinks.map((link) => (
+                                                <button
+                                                  type="button"
+                                                  key={link.url}
+                                                  onClick={(event) =>
+                                                    void openResourceWithAuth(event, link.url, {
+                                                      title: link.label,
+                                                      preferJson: true,
+                                                    })
+                                                  }
+                                                  className="block cursor-pointer text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                                                >
+                                                  {link.label}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+
+                                          {radiologyPresentedFormLinks.length > 0 && (
+                                            <div className="mt-2 space-y-1">
+                                              {radiologyPresentedFormLinks.map((link) => (
+                                                <button
+                                                  type="button"
+                                                  key={link.url}
+                                                  onClick={(event) =>
+                                                    void openResourceWithAuth(event, link.url, {
+                                                      title: link.label,
+                                                    })
+                                                  }
+                                                  className="block cursor-pointer text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                                                >
+                                                  {link.label}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </div>
+
+                                        <div>
+                                          <p className="text-xs font-semibold text-gray-600">Pathology Details</p>
+                                          {pair.pathologyReport ? (
+                                            <>
+                                              <p className="mt-1 text-xs text-gray-700">
+                                                Status: {pair.pathologyReport.status}
+                                              </p>
+                                              <p className="mt-2 text-sm text-gray-700">
+                                                {pair.pathologyReport.conclusion}
+                                              </p>
+                                              {pathologyResourceUrl && (
+                                                <button
+                                                  type="button"
+                                                  onClick={(event) =>
+                                                    void openResourceWithAuth(event, pathologyResourceUrl, {
+                                                      title: "Pathology DiagnosticReport",
+                                                      preferJson: true,
+                                                    })
+                                                  }
+                                                  className="mt-2 inline-block cursor-pointer text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                                                >
+                                                  Open full FHIR DiagnosticReport resource
+                                                </button>
+                                              )}
+
+                                              {pathologyPresentedFormLinks.length > 0 && (
+                                                <div className="mt-2 space-y-1">
+                                                  {pathologyPresentedFormLinks.map((link) => (
+                                                    <button
+                                                      type="button"
+                                                      key={link.url}
+                                                      onClick={(event) =>
+                                                        void openResourceWithAuth(event, link.url, {
+                                                          title: link.label,
+                                                        })
+                                                      }
+                                                      className="block cursor-pointer text-xs font-medium text-indigo-700 underline hover:text-indigo-900"
+                                                    >
+                                                      {link.label}
+                                                    </button>
+                                                  ))}
+                                                </div>
+                                              )}
+                                            </>
+                                          ) : (
+                                            <p className="mt-2 text-sm text-gray-500">
+                                              Linked pathology report is not available for this radiology study.
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  <p className="mt-3 text-xs text-gray-500">
+                                    Match rationale: {pair.rationale.join("; ")}
+                                  </p>
+                                </>
+                              );
+                            })()}
                           </div>
                         ))}
                       </div>
@@ -567,6 +1076,76 @@ export function ReportFollowUpDashboard({
             )}
         </div>
       </div>
+
+      {resourceInspector && (
+        <div
+          className="fixed z-50 w-[35rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-gray-300 bg-white shadow-2xl"
+          style={{
+            left: resourceInspector.left,
+            top: resourceInspector.top,
+          }}
+        >
+          <div className="absolute -left-1.5 top-4 h-3 w-3 rotate-45 border-b border-l border-gray-300 bg-white" />
+
+          <div className="flex items-start justify-between gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
+            <div>
+              <p className="text-sm font-semibold text-gray-900">{resourceInspector.title}</p>
+              <p className="max-w-[28rem] truncate text-xs text-gray-600">
+                {resourceInspector.url}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setResourceInspector(null);
+                setShowRawInspectorJson(false);
+              }}
+              className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="max-h-[26rem] space-y-3 overflow-auto px-3 py-3">
+            {resourceInspector.isLoading && (
+              <p className="text-sm text-gray-600">Loading SMART-authenticated resource...</p>
+            )}
+
+            {!resourceInspector.isLoading && resourceInspector.errorMessage && (
+              <p className="text-sm text-red-600">{resourceInspector.errorMessage}</p>
+            )}
+
+            {!resourceInspector.isLoading && resourceInspector.summary.length > 0 && (
+              <div className="grid grid-cols-1 gap-2 rounded border border-gray-200 bg-gray-50 p-2">
+                {resourceInspector.summary.map((item) => (
+                  <div key={item.label} className="text-xs">
+                    <span className="font-semibold text-gray-700">{item.label}: </span>
+                    <span className="text-gray-800">{item.value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!resourceInspector.isLoading && resourceInspector.formattedJson && (
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRawInspectorJson((previous) => !previous)}
+                  className="rounded border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                >
+                  {showRawInspectorJson ? "Hide raw JSON" : "Show raw JSON"}
+                </button>
+
+                {showRawInspectorJson && (
+                  <pre className="overflow-auto rounded border border-gray-200 bg-gray-900 p-3 text-xs leading-5 text-gray-100">
+                    {resourceInspector.formattedJson}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

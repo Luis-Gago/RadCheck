@@ -154,7 +154,9 @@ export function PatientDataPage() {
 
   return (
     <div>
-      <PatientBanner patient={patientData} isLoading={isLoading} />
+      {hasPatientContext && (
+        <PatientBanner patient={patientData} isLoading={isLoading} />
+      )}
 
       <div className="container mx-auto px-8 py-8">
         <p>
@@ -212,6 +214,8 @@ export function PatientDataPage() {
                     radiologyReportsData={radiologyReportsData}
                     pathologyReportsData={pathologyReportsData}
                     patientsData={reportPatientsData}
+                    fhirBaseUrl={fhirURL}
+                    accessToken={token?.access_token}
                     isLoadingRadiology={isLoadingRadiologyReports}
                     radiologyError={radiologyReportsError}
                     isLoadingPathology={isLoadingPathologyReports}

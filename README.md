@@ -1,3 +1,22 @@
+# Radiology to Pathology Correlation Smart on FHIR App
+
+EHR launched SMART on FHIR app that identifies provider authored imaging reports and uses lexical logic to find paired pathology reports. Allows for easy correlation of imaging findings to their subsequent biopsy proven pathology reports. A tool to help radiologists better understand the accuracy of their reads. 
+
+## Testing with MELD
+
+1. Create an account in [MELD](https://meld.interop.community/)
+2. Spin up an R4 sandbox.
+3. Upload application specs from the RadCheck application manifesto found in the sample-data folder. Deselect the *Patient Scoped App* option. Paste the client ID into the config.json file. 
+4. Upload test patients from the rad path test bundle found in the sample-data folder.
+5. Start the app locally (see below). 
+6. Launch the RadCheck app from within MELD. Select a provider. Select *Launch without a patient*.
+
+
+
+
+
+# Template Information Below
+
 # Provider EHR Launch SMART on FHIR App
 
 A modern React implementation of a SMART on FHIR application demonstrating the EHR launch flow for provider-facing clinical applications. Note that this implementation is completely client-side and can be hosted on any static file server.
