@@ -93,6 +93,31 @@ async function fetchR4PatientData(
   });
 }
 
+async function fetchR4PatientsByIdsData(
+  iss: string,
+  accessToken: string,
+  patientIds: string[]
+): Promise<Bundle> {
+  const uniqueIds = Array.from(new Set(patientIds)).filter(Boolean);
+
+  if (uniqueIds.length === 0) {
+    return {
+      resourceType: "Bundle",
+      type: "searchset",
+      total: 0,
+      entry: [],
+    } as Bundle;
+  }
+
+  return fetchFhirResource<Bundle>(iss, accessToken, {
+    resourceType: "Patient",
+    params: {
+      _id: uniqueIds.join(","),
+      _count: String(Math.max(uniqueIds.length, 25)),
+    },
+  });
+}
+
 async function fetchR4EncounterData(
   iss: string,
   accessToken: string,
@@ -212,32 +237,42 @@ async function fetchR4VitalSignsData(
 async function fetchR4DiagnosticReportsByCategory(
   iss: string,
   accessToken: string,
-  patientId: string,
+  patientId: string | undefined,
   categoryCode: string
 ): Promise<Bundle> {
+  const params: Record<string, string> = {
+    category: categoryCode,
+    _count: "100",
+    _sort: "-date",
+  };
+
+  if (patientId) {
+    params.patient = patientId;
+  }
+
   return fetchFhirResource<Bundle>(iss, accessToken, {
     resourceType: "DiagnosticReport",
-    params: {
-      patient: patientId,
-      category: categoryCode,
-      _count: "100",
-      _sort: "-date",
-    },
+    params,
   });
 }
 
 async function fetchR4DiagnosticReportsData(
   iss: string,
   accessToken: string,
-  patientId: string
+  patientId: string | undefined
 ): Promise<Bundle> {
+  const params: Record<string, string> = {
+    _count: "100",
+    _sort: "-date",
+  };
+
+  if (patientId) {
+    params.patient = patientId;
+  }
+
   return fetchFhirResource<Bundle>(iss, accessToken, {
     resourceType: "DiagnosticReport",
-    params: {
-      patient: patientId,
-      _count: "100",
-      _sort: "-date",
-    },
+    params,
   });
 }
 
@@ -252,6 +287,83 @@ function extractDiagnosticReports(bundle: Bundle | null): DiagnosticReport[] {
       (resource): resource is DiagnosticReport =>
         resource?.resourceType === "DiagnosticReport"
     );
+}
+
+function parseReferenceParts(reference: string | undefined): {
+  resourceType: string | null;
+  id: string | null;
+} {
+  if (!reference) {
+    return { resourceType: null, id: null };
+  }
+
+  const cleaned = reference.split("#")[0].trim();
+  if (!cleaned) {
+    return { resourceType: null, id: null };
+  }
+
+  const parts = cleaned.split("/").filter(Boolean);
+  if (parts.length < 2) {
+    return { resourceType: null, id: null };
+  }
+
+  return {
+    resourceType: parts[parts.length - 2] || null,
+    id: parts[parts.length - 1] || null,
+  };
+}
+
+function parseReferenceId(reference: string | undefined): string | null {
+  return parseReferenceParts(reference).id;
+}
+
+function filterReportsBySubjectIds(
+  reports: DiagnosticReport[],
+  allowedSubjectIds: Set<string>
+): DiagnosticReport[] {
+  if (allowedSubjectIds.size === 0) {
+    return reports;
+  }
+
+  return reports.filter((report) => {
+    const subjectId = parseReferenceId(report.subject?.reference);
+    return Boolean(subjectId && allowedSubjectIds.has(subjectId));
+  });
+}
+
+function filterReportsByPerformer(
+  reports: DiagnosticReport[],
+  providerReference: string | undefined
+): DiagnosticReport[] {
+  if (!providerReference) {
+    return reports;
+  }
+
+  const provider = parseReferenceParts(providerReference);
+  if (!provider.id) {
+    return reports;
+  }
+
+  return reports.filter((report) => {
+    const performers = report.performer || [];
+    return performers.some((performer) => {
+      const performerRef = parseReferenceParts(performer.reference);
+      if (!performerRef.id) {
+        return false;
+      }
+
+      if (performerRef.id !== provider.id) {
+        return false;
+      }
+
+      // If both references include a resource type, require that they match.
+      if (provider.resourceType && performerRef.resourceType) {
+        return provider.resourceType === performerRef.resourceType;
+      }
+
+      return true;
+    });
+  });
 }
 
 function getDiagnosticReportCategoryTokens(report: DiagnosticReport): string[] {
@@ -324,7 +436,7 @@ function diagnosticReportsToBundle(reports: DiagnosticReport[]): Bundle {
 async function tryFetchDiagnosticReportsByCategory(
   iss: string,
   accessToken: string,
-  patientId: string,
+  patientId: string | undefined,
   categoryCode: string
 ): Promise<Bundle | null> {
   try {
@@ -351,18 +463,24 @@ async function tryFetchDiagnosticReportsByCategory(
 async function fetchR4PathologyReportsDataResilient(
   iss: string,
   accessToken: string,
-  patientId: string
+  patientId: string | undefined,
+  subjectIdsToKeep: string[] = []
 ): Promise<Bundle> {
   const [patBundle, pathBundle] = await Promise.all([
     tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "PAT"),
     tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "PATH"),
   ]);
 
+  const subjectIdsSet = new Set(subjectIdsToKeep);
+
   const categoryMatchedReports = dedupeReportsById(
-    filterPathologyReports([
-      ...extractDiagnosticReports(patBundle),
-      ...extractDiagnosticReports(pathBundle),
-    ])
+    filterReportsBySubjectIds(
+      filterPathologyReports([
+        ...extractDiagnosticReports(patBundle),
+        ...extractDiagnosticReports(pathBundle),
+      ]),
+      subjectIdsSet
+    )
   );
 
   if (categoryMatchedReports.length > 0) {
@@ -376,7 +494,10 @@ async function fetchR4PathologyReportsDataResilient(
   );
 
   const fallbackPathologyReports = dedupeReportsById(
-    filterPathologyReports(extractDiagnosticReports(broadDiagnosticBundle))
+    filterReportsBySubjectIds(
+      filterPathologyReports(extractDiagnosticReports(broadDiagnosticBundle)),
+      subjectIdsSet
+    )
   );
 
   return diagnosticReportsToBundle(fallbackPathologyReports);
@@ -385,7 +506,8 @@ async function fetchR4PathologyReportsDataResilient(
 async function fetchR4RadiologyReportsDataResilient(
   iss: string,
   accessToken: string,
-  patientId: string
+  patientId: string | undefined,
+  providerReference: string | undefined
 ): Promise<Bundle> {
   const [radBundle, imgBundle] = await Promise.all([
     tryFetchDiagnosticReportsByCategory(iss, accessToken, patientId, "RAD"),
@@ -393,10 +515,13 @@ async function fetchR4RadiologyReportsDataResilient(
   ]);
 
   const categoryMatchedReports = dedupeReportsById(
-    filterRadiologyReports([
-      ...extractDiagnosticReports(radBundle),
-      ...extractDiagnosticReports(imgBundle),
-    ])
+    filterReportsByPerformer(
+      filterRadiologyReports([
+        ...extractDiagnosticReports(radBundle),
+        ...extractDiagnosticReports(imgBundle),
+      ]),
+      providerReference
+    )
   );
 
   if (categoryMatchedReports.length > 0) {
@@ -410,7 +535,10 @@ async function fetchR4RadiologyReportsDataResilient(
   );
 
   const fallbackRadiologyReports = dedupeReportsById(
-    filterRadiologyReports(extractDiagnosticReports(broadDiagnosticBundle))
+    filterReportsByPerformer(
+      filterRadiologyReports(extractDiagnosticReports(broadDiagnosticBundle)),
+      providerReference
+    )
   );
 
   return diagnosticReportsToBundle(fallbackRadiologyReports);
@@ -432,6 +560,34 @@ export function useR4PatientData(
       return fetchR4PatientData(iss, accessToken, tokenData);
     },
     enabled: !!iss && !!accessToken && !!tokenData?.patient,
+    staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+  });
+}
+
+export function useR4PatientsByIdsData(
+  iss: string | null,
+  accessToken: string,
+  patientIds: string[]
+) {
+  const normalizedIds = Array.from(new Set(patientIds)).sort();
+
+  return useFhirQueryWithRefresh<Bundle>({
+    queryKey: [
+      "r4PatientsByIdsData",
+      iss,
+      accessToken,
+      normalizedIds.join(","),
+    ],
+    queryFn: () => {
+      if (!iss || !accessToken || normalizedIds.length === 0) {
+        return Promise.reject(
+          new Error("Missing required parameters for fetching patient data.")
+        );
+      }
+      return fetchR4PatientsByIdsData(iss, accessToken, normalizedIds);
+    },
+    enabled: !!iss && !!accessToken && normalizedIds.length > 0,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
   });
@@ -568,21 +724,33 @@ export function useR4VitalSignsData(
 export function useR4RadiologyReportsData(
   iss: string | null,
   accessToken: string,
-  patientId: string | undefined
+  patientId: string | undefined,
+  providerReference: string | undefined
 ) {
   return useFhirQueryWithRefresh<Bundle>({
-    queryKey: ["r4RadiologyReportsData", iss, accessToken, patientId],
+    queryKey: [
+      "r4RadiologyReportsData",
+      iss,
+      accessToken,
+      patientId,
+      providerReference,
+    ],
     queryFn: () => {
-      if (!iss || !accessToken || !patientId) {
+      if (!iss || !accessToken) {
         return Promise.reject(
           new Error(
             "Missing required parameters for fetching radiology report data."
           )
         );
       }
-      return fetchR4RadiologyReportsDataResilient(iss, accessToken, patientId);
+      return fetchR4RadiologyReportsDataResilient(
+        iss,
+        accessToken,
+        patientId,
+        providerReference
+      );
     },
-    enabled: !!iss && !!accessToken && !!patientId,
+    enabled: !!iss && !!accessToken,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });
@@ -591,21 +759,41 @@ export function useR4RadiologyReportsData(
 export function useR4PathologyReportsData(
   iss: string | null,
   accessToken: string,
-  patientId: string | undefined
+  patientId: string | undefined,
+  relatedRadiologyReportsData: Bundle | undefined
 ) {
+  const radiologySubjectIds = Array.from(
+    new Set(
+      extractDiagnosticReports(relatedRadiologyReportsData || null)
+        .map((report) => parseReferenceId(report.subject?.reference))
+        .filter((id): id is string => Boolean(id))
+    )
+  ).sort();
+
   return useFhirQueryWithRefresh<Bundle>({
-    queryKey: ["r4PathologyReportsData", iss, accessToken, patientId],
+    queryKey: [
+      "r4PathologyReportsData",
+      iss,
+      accessToken,
+      patientId,
+      radiologySubjectIds.join(","),
+    ],
     queryFn: () => {
-      if (!iss || !accessToken || !patientId) {
+      if (!iss || !accessToken) {
         return Promise.reject(
           new Error(
             "Missing required parameters for fetching pathology report data."
           )
         );
       }
-      return fetchR4PathologyReportsDataResilient(iss, accessToken, patientId);
+      return fetchR4PathologyReportsDataResilient(
+        iss,
+        accessToken,
+        patientId,
+        radiologySubjectIds
+      );
     },
-    enabled: !!iss && !!accessToken && !!patientId,
+    enabled: !!iss && !!accessToken,
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
   });

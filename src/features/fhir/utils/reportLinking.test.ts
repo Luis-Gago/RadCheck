@@ -175,4 +175,107 @@ describe("buildLinkedReportPairs", () => {
     expect(pairs[0]?.daysToFollowUp).toBe(2);
     expect(pairs[0]?.rationale.join(" ").toLowerCase()).toContain("earliest");
   });
+
+  it("allows multiple radiology reports to link to one pathology report", () => {
+    const radiologyBundle = createDiagnosticReportBundle([
+      {
+        resourceType: "DiagnosticReport",
+        id: "rad-xray",
+        status: "final",
+        code: {
+          text: "Chest X-ray",
+          coding: [{ code: "RAD", display: "Radiology" }],
+        },
+        encounter: { reference: "Encounter/enc-chain" },
+        issued: "2026-06-01T09:00:00Z",
+        conclusion: "Pulmonary nodule, follow-up CT recommended",
+      },
+      {
+        resourceType: "DiagnosticReport",
+        id: "rad-ct",
+        status: "final",
+        code: {
+          text: "CT Chest",
+          coding: [{ code: "RAD", display: "Radiology" }],
+        },
+        encounter: { reference: "Encounter/enc-chain" },
+        issued: "2026-06-05T10:00:00Z",
+        conclusion: "Suspicious lesion, biopsy advised",
+      },
+    ]);
+
+    const pathologyBundle = createDiagnosticReportBundle([
+      {
+        resourceType: "DiagnosticReport",
+        id: "pat-biopsy",
+        status: "final",
+        code: {
+          text: "Lung biopsy pathology",
+          coding: [{ code: "PATH", display: "Pathology" }],
+        },
+        encounter: { reference: "Encounter/enc-chain" },
+        issued: "2026-06-10T12:00:00Z",
+        conclusion: "Adenocarcinoma",
+      },
+    ]);
+
+    const pairs = buildLinkedReportPairs(radiologyBundle, pathologyBundle);
+
+    expect(pairs).toHaveLength(2);
+    expect(pairs[0]?.pathologyReport?.id).toBe("pat-biopsy");
+    expect(pairs[1]?.pathologyReport?.id).toBe("pat-biopsy");
+  });
+
+  it("uses identifier, relatesTo, and media comment signals with explicit rationale", () => {
+    const radiologyBundle = createDiagnosticReportBundle([
+      {
+        resourceType: "DiagnosticReport",
+        id: "rad-100",
+        status: "final",
+        identifier: [{ system: "urn:case", value: "CASE-42" }],
+        category: [
+          {
+            coding: [{ code: "RAD", display: "Radiology" }],
+            text: "Radiology",
+          },
+        ],
+        code: {
+          text: "CT Abdomen",
+          coding: [{ code: "RAD", display: "Radiology" }],
+        },
+        issued: "2026-07-01T08:00:00Z",
+        conclusion: "Liver lesion seen",
+      },
+    ]);
+
+    const pathologyBundle = createDiagnosticReportBundle([
+      {
+        resourceType: "DiagnosticReport",
+        id: "pat-100",
+        status: "final",
+        identifier: [{ system: "urn:case", value: "CASE-42" }],
+        category: [
+          {
+            coding: [{ code: "PATH", display: "Pathology" }],
+            text: "Pathology",
+          },
+        ],
+        code: {
+          text: "Liver biopsy pathology",
+          coding: [{ code: "PATH", display: "Pathology" }],
+        },
+        relatesTo: [{ target: { reference: "DiagnosticReport/rad-100" } }],
+        media: [{ comment: "Correlates with CT finding in liver segment" }],
+        issued: "2026-07-03T08:00:00Z",
+        conclusion: "Metastatic adenocarcinoma",
+      },
+    ]);
+
+    const pairs = buildLinkedReportPairs(radiologyBundle, pathologyBundle);
+
+    expect(pairs[0]?.pathologyReport?.id).toBe("pat-100");
+    expect(pairs[0]?.rationale.join(" ")).toContain("DiagnosticReport.relatesTo");
+    expect(pairs[0]?.rationale.join(" ")).toContain("DiagnosticReport.identifier");
+    expect(pairs[0]?.rationale.join(" ")).toContain("Category alignment");
+  });
 });

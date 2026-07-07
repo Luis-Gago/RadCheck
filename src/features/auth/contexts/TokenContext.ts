@@ -6,6 +6,8 @@ export type TokenData = {
   expires_in?: number;
   scope?: string;
   refresh_token?: string;
+  id_token?: string;
+  fhirUser?: string;
   patient?: string;
   encounter?: string;
   need_patient_banner?: boolean;

@@ -1,0 +1,897 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-771301",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Simone <b>NAVARRO</b></div><table class=\"hapiPropertyTable\"><tbody><tr><td>Date of birth</td><td><span>12 February 1978</span></td></tr></tbody></table></div>"
+        },
+        "name": [
+          {
+            "use": "official",
+            "family": "Navarro",
+            "given": [
+              "Simone"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1978-02-12"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/pat-771301"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-240002",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient"
+        },
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "period": {
+          "start": "2026-01-11T13:00:00Z",
+          "end": "2026-02-05T16:20:00Z"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/enc-240002"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240003",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">CT Chest with contrast</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>11 January 2026 18:20:00</td></tr><tr><td>Conclusion</td><td>Spiculated 2.4 cm right upper lobe pulmonary nodule highly suspicious for primary lung malignancy. No pleural effusion.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "CT Chest with contrast"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-01-11T16:40:00Z",
+        "issued": "2026-01-11T18:20:00Z",
+        "conclusion": "Spiculated 2.4 cm right upper lobe pulmonary nodule highly suspicious for primary lung malignancy. No pleural effusion."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240003"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240004",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">PET/CT Skull Base to Mid-Thigh</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>14 January 2026 15:30:00</td></tr><tr><td>Conclusion</td><td>Intense FDG uptake in known right upper lobe nodule and mildly avid right hilar node. No distant FDG-avid metastases.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "PET/CT Skull Base to Mid-Thigh"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-01-14T13:15:00Z",
+        "issued": "2026-01-14T15:30:00Z",
+        "conclusion": "Intense FDG uptake in known right upper lobe nodule and mildly avid right hilar node. No distant FDG-avid metastases."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240004"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240005",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">CT-guided right upper lobe lung biopsy pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>20 January 2026 17:45:00</td></tr><tr><td>Conclusion</td><td>Poorly differentiated adenocarcinoma from right upper lobe lung nodule. Findings explain PET-avid lesion seen on recent thoracic imaging.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "CT-guided right upper lobe lung biopsy pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-01-20T11:10:00Z",
+        "issued": "2026-01-20T17:45:00Z",
+        "conclusion": "Poorly differentiated adenocarcinoma from right upper lobe lung nodule. Findings explain PET-avid lesion seen on recent thoracic imaging."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240005"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240006",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Right upper lobectomy specimen pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>04 February 2026 14:10:00</td></tr><tr><td>Conclusion</td><td>Invasive adenocarcinoma, 2.6 cm, right upper lobe. Histology is concordant with prior biopsy and corresponding imaging-detected lung mass.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Right upper lobectomy specimen pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-02-03T09:20:00Z",
+        "issued": "2026-02-04T14:10:00Z",
+        "conclusion": "Invasive adenocarcinoma, 2.6 cm, right upper lobe. Histology is concordant with prior biopsy and corresponding imaging-detected lung mass."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240006"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240007",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">CT Paranasal Sinuses without contrast</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>30 January 2026 12:15:00</td></tr><tr><td>Conclusion</td><td>Mild chronic maxillary sinus mucosal thickening without acute sinusitis.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "CT Paranasal Sinuses without contrast"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-01-30T11:20:00Z",
+        "issued": "2026-01-30T12:15:00Z",
+        "conclusion": "Mild chronic maxillary sinus mucosal thickening without acute sinusitis."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240007"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240008",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Left forearm skin shave pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>01 February 2026 10:40:00</td></tr><tr><td>Conclusion</td><td>Benign intradermal melanocytic nevus. No malignancy identified.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Left forearm skin shave pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771301"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240002"
+        },
+        "effectiveDateTime": "2026-02-01T08:30:00Z",
+        "issued": "2026-02-01T10:40:00Z",
+        "conclusion": "Benign intradermal melanocytic nevus. No malignancy identified."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240008"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-771302",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Darius <b>HOLLOWAY</b></div><table class=\"hapiPropertyTable\"><tbody><tr><td>Date of birth</td><td><span>24 November 1962</span></td></tr></tbody></table></div>"
+        },
+        "name": [
+          {
+            "use": "official",
+            "family": "Holloway",
+            "given": [
+              "Darius"
+            ]
+          }
+        ],
+        "gender": "male",
+        "birthDate": "1962-11-24"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/pat-771302"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-240102",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient"
+        },
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "period": {
+          "start": "2026-03-03T12:30:00Z",
+          "end": "2026-03-29T18:00:00Z"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/enc-240102"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240103",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">MRI Abdomen with and without contrast</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>03 March 2026 16:05:00</td></tr><tr><td>Conclusion</td><td>3.8 cm irregular mass in segment IVb of the liver with delayed enhancement pattern suspicious for cholangiocarcinoma.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "MRI Abdomen with and without contrast"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-03T14:10:00Z",
+        "issued": "2026-03-03T16:05:00Z",
+        "conclusion": "3.8 cm irregular mass in segment IVb of the liver with delayed enhancement pattern suspicious for cholangiocarcinoma."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240103"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240104",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">CT Abdomen/Pelvis with contrast</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>06 March 2026 13:25:00</td></tr><tr><td>Conclusion</td><td>Persistent segment IVb hepatic mass with mild biliary ductal dilatation and prominent porta hepatis nodes.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "CT Abdomen/Pelvis with contrast"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-06T11:40:00Z",
+        "issued": "2026-03-06T13:25:00Z",
+        "conclusion": "Persistent segment IVb hepatic mass with mild biliary ductal dilatation and prominent porta hepatis nodes."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240104"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240105",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Ultrasound-guided liver core biopsy pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>12 March 2026 17:10:00</td></tr><tr><td>Conclusion</td><td>Adenocarcinoma involving liver parenchyma, morphology favored biliary primary. Tissue diagnosis correlates with recent segment IVb liver mass imaging.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Ultrasound-guided liver core biopsy pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-12T09:05:00Z",
+        "issued": "2026-03-12T17:10:00Z",
+        "conclusion": "Adenocarcinoma involving liver parenchyma, morphology favored biliary primary. Tissue diagnosis correlates with recent segment IVb liver mass imaging."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240105"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240106",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Partial hepatectomy specimen pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>27 March 2026 15:35:00</td></tr><tr><td>Conclusion</td><td>Moderately differentiated intrahepatic cholangiocarcinoma resected from segment IVb. Tumor morphology concordant with prior core biopsy and imaging findings.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Partial hepatectomy specimen pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-26T10:00:00Z",
+        "issued": "2026-03-27T15:35:00Z",
+        "conclusion": "Moderately differentiated intrahepatic cholangiocarcinoma resected from segment IVb. Tumor morphology concordant with prior core biopsy and imaging findings."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240106"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240107",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Bilateral screening mammogram</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>09 March 2026 11:50:00</td></tr><tr><td>Conclusion</td><td>Scattered fibroglandular densities without suspicious mass, architectural distortion, or calcifications.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "Bilateral screening mammogram"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/smart-Practitioner-71482713"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-09T10:40:00Z",
+        "issued": "2026-03-09T11:50:00Z",
+        "conclusion": "Scattered fibroglandular densities without suspicious mass, architectural distortion, or calcifications."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240107"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240108",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Endometrial biopsy pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>15 March 2026 09:30:00</td></tr><tr><td>Conclusion</td><td>Proliferative endometrium with no hyperplasia or malignancy identified.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Endometrial biopsy pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771302"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240102"
+        },
+        "effectiveDateTime": "2026-03-14T14:00:00Z",
+        "issued": "2026-03-15T09:30:00Z",
+        "conclusion": "Proliferative endometrium with no hyperplasia or malignancy identified."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240108"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-771303",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Priya <b>CHEN</b></div><table class=\"hapiPropertyTable\"><tbody><tr><td>Date of birth</td><td><span>07 July 1959</span></td></tr></tbody></table></div>"
+        },
+        "name": [
+          {
+            "use": "official",
+            "family": "Chen",
+            "given": [
+              "Priya"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1959-07-07"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/pat-771303"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-240202",
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "inpatient"
+        },
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "period": {
+          "start": "2026-04-02T09:10:00Z",
+          "end": "2026-04-30T17:10:00Z"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Encounter/enc-240202"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240203",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">CT Urogram</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>02 April 2026 13:40:00</td></tr><tr><td>Conclusion</td><td>4.2 cm enhancing left renal upper pole mass concerning for renal cell carcinoma. No hydronephrosis.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "CT Urogram"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/12058757132a0dc72b839e03df42f13f"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-02T11:30:00Z",
+        "issued": "2026-04-02T13:40:00Z",
+        "conclusion": "4.2 cm enhancing left renal upper pole mass concerning for renal cell carcinoma. No hydronephrosis."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240203"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240204",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">MRI Abdomen Renal Mass Protocol</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>06 April 2026 15:55:00</td></tr><tr><td>Conclusion</td><td>Left renal upper pole mass demonstrates heterogeneous enhancement and microscopic fat exclusion, compatible with renal cell carcinoma. No renal vein thrombus.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "MRI Abdomen Renal Mass Protocol"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/12058757132a0dc72b839e03df42f13f"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-06T13:20:00Z",
+        "issued": "2026-04-06T15:55:00Z",
+        "conclusion": "Left renal upper pole mass demonstrates heterogeneous enhancement and microscopic fat exclusion, compatible with renal cell carcinoma. No renal vein thrombus."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240204"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240205",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Percutaneous left renal mass biopsy pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>13 April 2026 16:35:00</td></tr><tr><td>Conclusion</td><td>Renal neoplasm consistent with clear cell renal cell carcinoma. Pathologic findings correspond to left upper pole mass identified on cross-sectional imaging.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Percutaneous left renal mass biopsy pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-13T08:25:00Z",
+        "issued": "2026-04-13T16:35:00Z",
+        "conclusion": "Renal neoplasm consistent with clear cell renal cell carcinoma. Pathologic findings correspond to left upper pole mass identified on cross-sectional imaging."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240205"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240206",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Left radical nephrectomy specimen pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>28 April 2026 18:20:00</td></tr><tr><td>Conclusion</td><td>Clear cell renal cell carcinoma, 4.5 cm, confined to kidney. Findings are concordant with prior renal mass biopsy and imaging.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Left radical nephrectomy specimen pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-27T10:15:00Z",
+        "issued": "2026-04-28T18:20:00Z",
+        "conclusion": "Clear cell renal cell carcinoma, 4.5 cm, confined to kidney. Findings are concordant with prior renal mass biopsy and imaging."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240206"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240207",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Nuclear medicine bone scan</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>11 April 2026 14:45:00</td></tr><tr><td>Conclusion</td><td>Mild focal uptake at left posterior eighth rib likely post-traumatic. No scintigraphic pattern of widespread osseous metastases.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "RAD",
+                "display": "Radiology"
+              }
+            ],
+            "text": "Radiology"
+          }
+        ],
+        "code": {
+          "text": "Nuclear medicine bone scan"
+        },
+        "performer": [
+          {
+            "reference": "Practitioner/12058757132a0dc72b839e03df42f13f"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-11T12:30:00Z",
+        "issued": "2026-04-11T14:45:00Z",
+        "conclusion": "Mild focal uptake at left posterior eighth rib likely post-traumatic. No scintigraphic pattern of widespread osseous metastases."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240207"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dr-240208",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><div class=\"hapiHeaderText\">Descending colon polypectomy pathology</div><table class=\"hapiPropertyTable\"><tbody><tr><td>Status</td><td>FINAL</td></tr><tr><td>Issued</td><td>17 April 2026 09:05:00</td></tr><tr><td>Conclusion</td><td>Tubular adenoma without high-grade dysplasia or invasive carcinoma.</td></tr></tbody></table></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "PATH",
+                "display": "Pathology"
+              }
+            ],
+            "text": "Pathology"
+          }
+        ],
+        "code": {
+          "text": "Descending colon polypectomy pathology"
+        },
+        "subject": {
+          "reference": "Patient/pat-771303"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-240202"
+        },
+        "effectiveDateTime": "2026-04-16T11:50:00Z",
+        "issued": "2026-04-17T09:05:00Z",
+        "conclusion": "Tubular adenoma without high-grade dysplasia or invasive carcinoma."
+      },
+      "request": {
+        "method": "PUT",
+        "url": "DiagnosticReport/dr-240208"
+      }
+    }
+  ]
+}

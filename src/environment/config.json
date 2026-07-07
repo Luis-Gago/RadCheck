@@ -1,5 +1,5 @@
 {
-  "CLIENT_ID": "cc9707d6-5419-4dff-8ec3-d204692ef2bc",
+  "CLIENT_ID": "9b30cf89-a72b-4133-af8a-26fb9a252cd1",
   "BASE_URL": "http://localhost:5173",
   "SMART_SCOPES": [
     "launch",
@@ -15,6 +15,7 @@
     "user/Encounter.rs",
     "user/Immunization.rs",
     "user/Device.rs",
+    "user/.rs",
     "patient/Observation.rs",
     "patient/Patient.rs",
     "patient/Condition.rs",
@@ -30,7 +31,8 @@
     "system/AllergyIntolerance.rs",
     "system/Encounter.rs",
     "system/Immunization.rs",
-    "system/Device.rs"
+    "system/Device.rs",
+    "system/.rs"
   ],
   "STORAGE_KEYS": {
     "OAUTH_STATE": "oauth2-state",
